@@ -67,7 +67,7 @@ an implementation detail.
    one tsdown entry per subpath. The core has one more entry, `./adapter`, of the shared core and
    for adapters only (no adapter re-exports it). **No single namespace object** (`Dnd.*`), because a namespace
    gathers every capability into one import: **this is a deliberate deviation from the Fragiola
-   "one namespace" rule**, made for the bundle-size requirement. Parts are named exports of their
+   "one namespace" rule**, made so an app ships only the capabilities it imports. Parts are named exports of their
    capability's entry. **A capability never imports another capability**: it imports only the
    shared core, and the shared core imports no capability. A guard test enforces it.
 4. **No provider: one drag space per document (D4).** The core keeps a `WeakMap<Document,
@@ -172,12 +172,18 @@ an implementation detail.
     `file:` dependency is committed. The workspace packages resolve to their sources through the
     `@fragiola/source` export condition (`scripts/source-condition.ts`); the published `exports`
     are `publishConfig.exports`, without it.
-13. **Size is a feature (D13).** `pnpm size` (`scripts/size-report.ts`) reports min + gzip per
-    entry and per chunk. A bundle test (rolldown, through tsdown) builds a fixture that imports
-    only `Draggable` and fails when droppable, sortable or swappable code is in the output; the
-    same check runs for each capability. The budget (min + gzip, React entry including the core it
-    pulls): the shared core ≤ 4 KB, `draggable` ≤ 2 KB extra, `droppable` ≤ 1.5 KB extra. A missed
-    target is written in the report with its reason; it does not stop the work.
+13. **Light as a habit (D13).** Every change keeps the packages light and fast: no duplication,
+    no heavy logic where simple logic works, zero runtime dependencies in the core, ESM only and
+    tree-shakeable, every capability its own entry
+    (`../guidelines/architecture/size-and-performance.md`). **There are no size or timing
+    budgets, limits, targets or gates**, and size or a timing is never a reason to stop, refuse or
+    ask about a change. `pnpm size` (`scripts/size-report.ts`) is a report: it lists min + gzip
+    per entry and per chunk, and what an app ships for the entries it imports; it always exits 0.
+    A bundle test (rolldown, through tsdown) builds a fixture that imports only `Draggable` and
+    fails when droppable, sortable or swappable code is in the output; the same check runs for each
+    capability. It guards behaviour (what an import pulls), not a size, and so do the render
+    counters (D8). The KB targets of Epic #1 (shared core ≤ 4 KB, `draggable` ≤ 2 KB extra,
+    `droppable` ≤ 1.5 KB extra) were withdrawn on 2026-11-29 (Epic #42).
 14. **App policy stays in the app (D14).** Reordering data, persistence, ids, undo, announcement
     text, the look of overlays and placeholders, and the Dockable and Grid Layout glue all belong
     to the examples (`_kit`), never to a package.
@@ -188,7 +194,7 @@ These are the decisions of Epic #6, on top of D1–D14, which still hold.
 
 1. **Entries (S1).** `./sortable` and `./swappable` exist in both packages, with D3's shape (an
    `exports` and a `publishConfig.exports` entry, a tsdown entry, `export *` of the core entry in
-   the React one) and D13's size checks. Each imports only the shared core, never `draggable`,
+   the React one) and D13's bundle test. Each imports only the shared core, never `draggable`,
    `droppable` or the other: what a drag source needs (its registration, the pointer and keyboard
    sensors, the operation, the writer and `restRect`) lives in `packages/core/src/core`
    (`source.ts` is the draggable's old registration, now shared), and in React the
@@ -260,9 +266,9 @@ These are the decisions of Epic #6, on top of D1–D14, which still hold.
    **Scroll anchoring:** a sortable container whose children shift should set `overflow-anchor:
    none` in the app's CSS (Firefox anchors on a shifted child and scrolls it back when the shift is
    cleared); the packages ship no CSS, so it is documented, not set.
-5. **Size targets (S5)** (min + gzip, React entry, on top of the shared core): `sortable` ≤ 2.5 KB,
-   `swappable` ≤ 1.5 KB. `pnpm size` lists both entries, alone and over the draggable and droppable
-   ones (their drag machinery is shared). A miss is reported with its reason; it is not a stop.
+5. **Size report (S5).** `pnpm size` lists both entries, alone and over the draggable and
+   droppable ones (their drag machinery is shared). A report, not a target: S5's KB targets
+   (`sortable` ≤ 2.5 KB, `swappable` ≤ 1.5 KB) were withdrawn on 2026-11-29 (Epic #42, D13).
 
 **State attributes they add** (D7's rules: present or absent, namespaced): `data-dnd-part="sortable"`
 (with `data-dnd-id`), `"sortable-group"` (with `data-dnd-id="<group>"`) and `"swappable"` (with
@@ -432,8 +438,9 @@ Every change keeps the packages small, simple and fast. Before writing code:
   happen, no wrapper with a single caller unless its name says something the code does not.
 - **Hot paths allocate nothing they do not need**: the pointer move handler, the `translate`
   writer, the collision pass. Nothing renders React per frame (D8).
-- **Size is watched** (D13). `pnpm size` reports each entry point; a change says when one grows
-  noticeably, and why.
+- **Light as a habit, not a number** (D13). No size or timing budget exists: `pnpm size` is a
+  report to look at, never a gate, and a change is judged by whether it is the simplest way to do
+  the job, not by its bytes.
 - **Tests share their setup**, never a copy.
 
 ## The wrapper contract (`@fragiola/dnd-react`)
