@@ -1,5 +1,13 @@
 # @fragiola/dnd-react
 
+## 0.1.2
+
+### Patch Changes
+
+- [#43](https://github.com/fragiola/dnd/pull/43) [`023c879`](https://github.com/fragiola/dnd/commit/023c87948eae8a296ade41fb95afbfdafa0b96e0) Thanks [@maurodesouza](https://github.com/maurodesouza)! - The README's size table is a report: it no longer lists size targets, which were withdrawn.
+- Updated dependencies []:
+  - @fragiola/dnd@0.1.2
+
 ## 0.1.1
 
 ### Patch Changes
