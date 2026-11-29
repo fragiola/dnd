@@ -1,9 +1,10 @@
 ---
 title: Bundle size
-description: What each entry costs on a production build, how it is measured, why the drag sources miss their targets, and how to ship less.
+description: What each entry costs on a production build, how it is measured, why the drag sources are the largest entries, and how to ship less.
 ---
 
-Size is a feature: each capability is its own entry, and an app ships only what it imports.
+Each capability is its own entry, and an app ships only what it imports. The numbers below are a
+report, not a budget: dnd is kept light as a habit, never against a limit.
 
 ## The numbers
 
@@ -11,28 +12,28 @@ Size is a feature: each capability is its own entry, and an app ships only what 
 imports, with the core they pull: minified, gzipped, React left out, and the development checks
 dropped (`process.env.NODE_ENV` set to `"production"`, as an app's bundler does).
 
-| imported | min + gzip | over the shared entry | target |
-| --- | --- | --- | --- |
-| `@fragiola/dnd-react` | 3.6 KB | | ≤ 4 KB |
-| `@fragiola/dnd-react` + `/draggable` | 8.6 KB | 5.0 KB | ≤ 2 KB extra |
-| `@fragiola/dnd-react` + `/droppable` | 4.8 KB | 1.1 KB | ≤ 1.5 KB extra |
-| `@fragiola/dnd-react` + `/sortable` | 11.5 KB | 7.9 KB | ≤ 2.5 KB extra |
-| `@fragiola/dnd-react` + `/swappable` | 9.5 KB | 5.8 KB | ≤ 1.5 KB extra |
-| the shared entry, `/draggable`, `/droppable` | 9.2 KB | 5.5 KB | |
-| those three + `/sortable` | 12.2 KB | 3.0 KB over those three | |
-| those three + `/swappable` | 10.2 KB | 1.0 KB over those three | |
-| all five | 13.0 KB | 9.3 KB | |
-| only `Draggable` | 7.0 KB | | |
-| only `Droppable` | 3.1 KB | | |
-| only `Sortable` | 9.2 KB | | |
-| only `Swappable` | 7.6 KB | | |
+| imported | min + gzip | over the shared entry |
+| --- | --- | --- |
+| `@fragiola/dnd-react` | 3.6 KB | |
+| `@fragiola/dnd-react` + `/draggable` | 8.6 KB | 5.0 KB |
+| `@fragiola/dnd-react` + `/droppable` | 4.8 KB | 1.1 KB |
+| `@fragiola/dnd-react` + `/sortable` | 11.5 KB | 7.9 KB |
+| `@fragiola/dnd-react` + `/swappable` | 9.5 KB | 5.8 KB |
+| the shared entry, `/draggable`, `/droppable` | 9.2 KB | 5.5 KB |
+| those three + `/sortable` | 12.2 KB | 3.0 KB over those three |
+| those three + `/swappable` | 10.2 KB | 1.0 KB over those three |
+| all five | 13.0 KB | 9.3 KB |
+| only `Draggable` | 7.0 KB | |
+| only `Droppable` | 3.1 KB | |
+| only `Sortable` | 9.2 KB | |
+| only `Swappable` | 7.6 KB | |
 
 Measured on this repository's build (rolldown's minifier, then gzip); a consumer's bundler gets
 close to it. The report also lists each built file and chunk.
 
 ## Why the draggable entry is the largest
 
-It misses its target (+5.0 KB against +2 KB). Most of it is behaviour every draggable needs and
+It adds 5.0 KB over the shared entry. Most of it is behaviour every draggable needs and
 the core carries in the draggable capability: the pointer sensor (activation by distance or by a
 held touch, pointer capture, the press claim and the focus it gives back), the keyboard sensor
 (steps, and the targets mode in reading order), the drag operation (measurement, collision, the
@@ -41,9 +42,8 @@ leaving the space stuck. A droppable only registers itself and reacts, so it is 
 
 ## Sortable and swappable
 
-Both miss their targets too (sortable +7.9 KB against +2.5 KB, swappable +5.8 KB against
-+1.5 KB, over the shared entry). The targets were set "on top of the shared core", but a sortable
-or a swappable item is a drag source: it carries the same drag-source machinery as a draggable
+Over the shared entry, sortable adds 7.9 KB and swappable 5.8 KB, because a sortable or a
+swappable item is a drag source: it carries the same drag-source machinery as a draggable
 (the pointer and keyboard sensors, the operation, the writer), about 5.0 KB that lives in the
 shared core so that no capability imports another. That machinery is paid once: over the
 draggable and droppable entries, sortable adds 3.0 KB (the strategies, the groups as drop

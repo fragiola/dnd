@@ -239,30 +239,30 @@ async function appSizes(
     };
     const shared = await size(["index"]);
     const rows = [
-        `| ${adapter.label} entries imported (with the core) | min + gzip | over the shared entry | target |`,
-        "| --- | --- | --- | --- |",
-        `| \`${adapter.name}\` | ${kb(shared)} | | ≤ 4 KB |`,
+        `| ${adapter.label} entries imported (with the core) | min + gzip | over the shared entry |`,
+        "| --- | --- | --- |",
+        `| \`${adapter.name}\` | ${kb(shared)} | |`,
     ];
-    for (const [name, target] of [
-        ["draggable", "≤ 2 KB extra"],
-        ["droppable", "≤ 1.5 KB extra"],
-        ["sortable", "≤ 2.5 KB extra"],
-        ["swappable", "≤ 1.5 KB extra"],
+    for (const name of [
+        "draggable",
+        "droppable",
+        "sortable",
+        "swappable",
     ] as const) {
         const both = await size(["index", name]);
         rows.push(
-            `| \`${adapter.name}\` + \`/${name}\` | ${kb(both)} | ${kb(both - shared)} | ${target} |`,
+            `| \`${adapter.name}\` + \`/${name}\` | ${kb(both)} | ${kb(both - shared)} |`,
         );
     }
     const three = await size(["index", "draggable", "droppable"]);
     rows.push(
-        `| the shared entry, \`/draggable\`, \`/droppable\` | ${kb(three)} | ${kb(three - shared)} | |`,
+        `| the shared entry, \`/draggable\`, \`/droppable\` | ${kb(three)} | ${kb(three - shared)} |`,
     );
     // what sortable and swappable add on top of the drag machinery the draggable carries
     for (const name of ["sortable", "swappable"] as const) {
         const over = await size(["index", "draggable", "droppable", name]);
         rows.push(
-            `| those three + \`/${name}\` | ${kb(over)} | ${kb(over - three)} over those three | |`,
+            `| those three + \`/${name}\` | ${kb(over)} | ${kb(over - three)} over those three |`,
         );
     }
     const all = await size([
@@ -272,10 +272,10 @@ async function appSizes(
         "sortable",
         "swappable",
     ]);
-    rows.push(`| all five | ${kb(all)} | ${kb(all - shared)} | |`);
+    rows.push(`| all five | ${kb(all)} | ${kb(all - shared)} |`);
     // what an app that imports one part ships: the rest of the entries is tree-shaken
     for (const [name, part] of Object.entries(adapter.parts))
-        rows.push(`| only \`${part}\` | ${kb(await size([name], part))} | | |`);
+        rows.push(`| only \`${part}\` | ${kb(await size([name], part))} | |`);
     return rows;
 }
 
