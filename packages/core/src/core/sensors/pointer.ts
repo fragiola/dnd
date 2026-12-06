@@ -78,6 +78,37 @@ function swallowClick(doc: Document): void {
     doc.defaultView?.setTimeout(remove, 0);
 }
 
+/**
+ * A drag cancelled with its pointer still down (Escape, a command, its source disabled): the
+ * click that press's release makes is the drag's too. Listens for that release only as long as
+ * the press lasts: until its `pointerup`, its `pointercancel`, a move with no button, or the next
+ * press.
+ */
+function swallowRelease(doc: Document, pointerId: number): void {
+    const removes = [
+        listen(
+            doc,
+            "pointerup",
+            (up) => {
+                if (up.pointerId !== pointerId) return;
+                end();
+                swallowClick(doc);
+            },
+            { capture: true },
+        ),
+        listen(doc, "pointercancel", (gone) => {
+            if (gone.pointerId === pointerId) end();
+        }),
+        listen(doc, "pointermove", (move) => {
+            if (move.pointerId === pointerId && move.buttons === 0) end();
+        }),
+        listen(doc, "pointerdown", () => end(), { capture: true }),
+    ];
+    function end() {
+        for (const remove of removes) remove();
+    }
+}
+
 /** Drives drags of `context` from pointer presses on `activator`; returns the unbind. */
 export function bindPointer(
     activator: HTMLElement,
@@ -89,6 +120,8 @@ export function bindPointer(
     function follow(session: Session, down: PointerEvent, at: PointerEvent) {
         const doc = activator.ownerDocument;
         const { pointerId } = down;
+        /** whether the pointer is still down: a drag that ends while it is was cancelled */
+        let pressed = true;
         doc.getSelection()?.removeAllRanges();
         try {
             activator.setPointerCapture(pointerId);
@@ -99,20 +132,27 @@ export function bindPointer(
             listen(doc, "pointermove", (move) => {
                 if (move.pointerId !== pointerId) return;
                 // released where no pointerup reached us
-                if (move.buttons === 0) session.cancel();
-                else session.move(point(move));
+                if (move.buttons === 0) {
+                    pressed = false;
+                    session.cancel();
+                } else session.move(point(move));
             }),
             listen(doc, "pointerup", (up) => {
                 if (up.pointerId !== pointerId) return;
+                pressed = false;
                 session.move(point(up));
                 session.drop();
                 swallowClick(doc);
             }),
             listen(doc, "pointercancel", (gone) => {
-                if (gone.pointerId === pointerId) session.cancel();
+                if (gone.pointerId !== pointerId) return;
+                pressed = false;
+                session.cancel();
             }),
             listen(activator, "lostpointercapture", (lost) => {
-                if (lost.pointerId === pointerId) session.cancel();
+                if (lost.pointerId !== pointerId) return;
+                pressed = false;
+                session.cancel();
             }),
             listen(doc, "keydown", (key) => {
                 // after the app's handlers, which may keep the drag going
@@ -132,6 +172,7 @@ export function bindPointer(
                 } catch {
                     // the element left the document
                 }
+                if (pressed) swallowRelease(doc, pointerId);
             },
         );
         session.move(point(at));

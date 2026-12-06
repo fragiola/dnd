@@ -2,7 +2,14 @@
 import { describe, expect, it, vi } from "vitest";
 import { getDragSpace } from "../src";
 import { registerDraggable } from "../src/draggable";
-import { draggable, droppable, element, key, pointer } from "./harness";
+import {
+    draggable,
+    droppable,
+    element,
+    key,
+    pointer,
+    sortable,
+} from "./harness";
 
 const ZONE = { x: 100, y: 0, width: 100, height: 100 };
 const dragging = () => getDragSpace(document).get("operation") !== undefined;
@@ -307,6 +314,98 @@ describe("the pointer sensor", () => {
         vi.runAllTimers();
         source.click();
         expect(clicks).toHaveBeenCalledOnce();
+    });
+
+    it.each([
+        ["Escape", () => void key("Escape", document.body)],
+        ["a command", () => void getDragSpace(document).run("cancel")],
+    ])(
+        "swallows the click of the release after a drag cancelled by %s, and only that one",
+        (_, cancel) => {
+            vi.useFakeTimers();
+            const onDragCancel = vi.fn();
+            const { element: source } = draggable({ id: "c", onDragCancel });
+            const clicks = vi.fn();
+            source.addEventListener("click", clicks);
+            const press = pointer(source, 10, 10);
+            press.move(30, 30);
+            cancel();
+            expect(onDragCancel).toHaveBeenCalledOnce();
+            // the button is still down: moving on changes nothing, the release clicks nothing
+            press.move(40, 40);
+            press.release(40, 40);
+            source.click();
+            expect(clicks).not.toHaveBeenCalled();
+            vi.runAllTimers();
+            source.click();
+            expect(clicks).toHaveBeenCalledOnce();
+        },
+    );
+
+    it("swallows the click after a sort cancelled with the button down", () => {
+        const onSortEnd = vi.fn();
+        const item = sortable(
+            { id: "a", index: 0, group: "g", onSortEnd },
+            { x: 0, y: 0, width: 100, height: 50 },
+        );
+        const clicks = vi.fn();
+        item.element.addEventListener("click", clicks);
+        const press = pointer(item.element, 10, 10);
+        press.move(10, 30);
+        key("Escape", document.body);
+        expect(onSortEnd.mock.calls[0]?.[0].canceled).toBe(true);
+        press.release(10, 30);
+        item.element.click();
+        expect(clicks).not.toHaveBeenCalled();
+    });
+
+    it("never waits for a release the cancel already was: the next click is the app's", () => {
+        const { element: source } = draggable({ id: "c" });
+        const clicks = vi.fn();
+        source.addEventListener("click", clicks);
+        const ends: ((press: ReturnType<typeof pointer>) => void)[] = [
+            // the pointer is gone
+            (press) => press.cancel(),
+            (press) => press.loseCapture(source),
+            // released where no pointerup reached the document
+            (press) =>
+                document.dispatchEvent(
+                    new PointerEvent("pointermove", {
+                        pointerId: press.pointerId,
+                        buttons: 0,
+                    }),
+                ),
+            // cancelled by Escape, then the pointer is cancelled, released unseen, or pressed again
+            (press) => {
+                key("Escape", document.body);
+                press.cancel();
+            },
+            (press) => {
+                key("Escape", document.body);
+                document.dispatchEvent(
+                    new PointerEvent("pointermove", {
+                        pointerId: press.pointerId,
+                        buttons: 0,
+                    }),
+                );
+            },
+            () => {
+                key("Escape", document.body);
+                pointer(document.body, 0, 0).release(0, 0);
+            },
+        ];
+        const add = vi.spyOn(document, "addEventListener");
+        const remove = vi.spyOn(document, "removeEventListener");
+        for (const [index, end] of ends.entries()) {
+            const press = pointer(source, 10, 10);
+            press.move(30, 30);
+            end(press);
+            // a release of that pointer, should one still come, is not the drag's
+            press.release(30, 30);
+            source.click();
+            expect(clicks).toHaveBeenCalledTimes(index + 1);
+        }
+        expect(remove.mock.calls.length).toBe(add.mock.calls.length);
     });
 
     it("leaves no document listener once a press or drag ended", () => {
