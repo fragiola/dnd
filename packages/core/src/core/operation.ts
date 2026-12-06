@@ -86,7 +86,10 @@ export function startDrag(
     const writer = entry.translate() ? createWriter(element) : undefined;
     const scroller = entry.autoScroll()?.start(element);
     const start = measure(element);
-    /** the source's box now, without its `translate` (it moves when its container scrolls) */
+    /**
+     * where the source's box at the start is now, without its `translate` (it moves when its
+     * container scrolls), kept by its centre
+     */
     let base: Rect = start;
     let pointer = origin;
     let accepting: Candidate[] = [];
@@ -242,11 +245,13 @@ export function startDrag(
         if (dirty) {
             dirty = false;
             collect();
+            // anchored on the box's centre: a lift the app gives the dragged element (`scale`,
+            // `rotate`) grows its box around it, and must not move it off the pointer
             const now = measure(element);
             base = {
-                ...now,
-                x: now.x - (writer?.x ?? 0),
-                y: now.y - (writer?.y ?? 0),
+                ...start,
+                x: now.x + (now.width - start.width) / 2 - (writer?.x ?? 0),
+                y: now.y + (now.height - start.height) / 2 - (writer?.y ?? 0),
             };
         }
         const located = locate();

@@ -48,3 +48,29 @@ test("Escape puts the card back, and step mode moves it by 25 px", async ({
     ).toBeVisible();
     await expect(card).toBeFocused();
 });
+
+test("a grab key held past the key-repeat delay keeps the card, and a fresh press drops it", async ({
+    page,
+}) => {
+    await openExample(page, "keyboard");
+    const status = page.getByRole("status");
+    const card = named(page, "Fix the login redirect");
+    await card.focus();
+    // the key stays down: the browser repeats its keydown until the keyup
+    await page.keyboard.down("Space");
+    await page.keyboard.down("Space");
+    await page.keyboard.down("Space");
+    await expect(card).toHaveAttribute("data-dnd-dragging", "");
+    await expect(status).toContainText("Picked up Fix the login redirect");
+    await page.keyboard.up("Space");
+    await page.keyboard.press("ArrowRight");
+    await expect(status).toHaveText("Fix the login redirect is over Doing.");
+    // the drop key held does not grab the card again either
+    await page.keyboard.down("Enter");
+    await page.keyboard.down("Enter");
+    await page.keyboard.up("Enter");
+    await expect(status).toHaveText("Fix the login redirect dropped on Doing.");
+    await expect(
+        named(page, "Doing").getByLabel("Fix the login redirect"),
+    ).not.toHaveAttribute("data-dnd-dragging");
+});

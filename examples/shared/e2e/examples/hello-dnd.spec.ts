@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { openExample } from "../helpers";
-import { drag, isInside, named } from "./helpers";
+import { center, drag, isInside, named } from "./helpers";
 
 test("the card drags into the box, with no provider and no element of the wrappers", async ({
     page,
@@ -30,4 +30,30 @@ test("a click under the threshold is not a drag", async ({ page }) => {
     await openExample(page, "hello-dnd");
     await named(page, "Card").click();
     await expect(page.getByRole("status")).toContainText("in the tray");
+});
+
+test("the release after a drag cancelled with Escape clicks nothing, and the next click is the app's", async ({
+    page,
+}) => {
+    await openExample(page, "hello-dnd");
+    const card = named(page, "Card");
+    const clicks = () =>
+        page.evaluate(() => (window as { clicks?: number }).clicks ?? 0);
+    await page.evaluate(() =>
+        window.addEventListener("click", () => {
+            const counted = window as { clicks?: number };
+            counted.clicks = (counted.clicks ?? 0) + 1;
+        }),
+    );
+    const start = await center(card);
+    await drag(page, card, named(page, "Box"), { release: false });
+    await page.keyboard.press("Escape");
+    await expect(card).not.toHaveAttribute("data-dnd-dragging");
+    // the button is still down: released over the card, back where it was
+    await page.mouse.move(start.x, start.y, { steps: 5 });
+    await page.mouse.up();
+    await expect(page.getByRole("status")).toContainText("in the tray");
+    expect(await clicks()).toBe(0);
+    await card.click();
+    expect(await clicks()).toBe(1);
 });
