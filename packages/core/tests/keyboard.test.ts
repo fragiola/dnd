@@ -91,6 +91,47 @@ describe("the keyboard sensor", () => {
         press("Escape");
     });
 
+    it.each([
+        ["Space", " "],
+        ["Enter", "Enter"],
+    ])(
+        "keeps the drag while %s is held: its repeats never drop, a fresh press does",
+        (_, name) => {
+            const onDragEnd = vi.fn();
+            const { element } = setup({ id: "s", onDragEnd });
+            // the key is still down: the browser repeats its keydown until the keyup
+            key(name);
+            const repeats = [
+                key(name, element, { repeat: true }),
+                key(name, element, { repeat: true }),
+            ];
+            flush();
+            expect(getDragSpace(document).is("dragging")).toBe(true);
+            expect(onDragEnd).not.toHaveBeenCalled();
+            // taken all the same: a button activator is never clicked by them
+            expect(repeats.map((repeat) => repeat.defaultPrevented)).toEqual([
+                true,
+                true,
+            ]);
+            // a held drop key of a later press neither drops twice nor grabs again
+            press("ArrowDown", name);
+            expect(onDragEnd).toHaveBeenCalledOnce();
+            key(name, element, { repeat: true });
+            expect(getDragSpace(document).is("dragging")).toBe(false);
+        },
+    );
+
+    it("keeps moving while an arrow is held", () => {
+        const { element } = setup({ id: "s", keyboard: { step: 10 } });
+        press(" ");
+        for (let held = 0; held < 3; held++) {
+            key("ArrowDown", element, { repeat: held > 0 });
+            flush();
+        }
+        expect(element.style.translate).toBe("0px 30px");
+        press("Escape");
+    });
+
     it("produces the same events as the pointer for the same drag", () => {
         const types = (input: "pointer" | "keyboard") => {
             const { element, events, off, registration } = setup({ id: "s" });

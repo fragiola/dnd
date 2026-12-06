@@ -389,6 +389,24 @@ describe("groups", () => {
 });
 
 describe("the keyboard", () => {
+    it("keeps the sort while the grab key is held", () => {
+        const onSortEnd = vi.fn();
+        const a = column("a", 0, { onSortEnd }, 3);
+        const source = a[0] as (typeof a)[0];
+        source.element.focus();
+        key(" ");
+        key(" ", source.element, { repeat: true });
+        flush();
+        expect(onSortEnd).not.toHaveBeenCalled();
+        key("ArrowDown");
+        flush();
+        key(" ");
+        expect(onSortEnd.mock.calls[0]?.[0].to).toEqual({
+            group: "a",
+            index: 1,
+        });
+    });
+
     it("moves slot by slot, across accepting groups, with Space to drop", () => {
         const onSortEnd = vi.fn();
         const a = column("a", 0, { onSortEnd }, 3);

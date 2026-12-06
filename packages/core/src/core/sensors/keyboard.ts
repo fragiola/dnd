@@ -1,6 +1,7 @@
 // The keyboard sensor (D10): on the activator (the draggable or its handle), Space or Enter grabs,
 // the arrows move by a step or to the next or previous droppable in reading order, Space or
-// Enter drops, Escape cancels, and Tab or the focus leaving cancels. Arrows are visual: in RTL,
+// Enter drops (a fresh press: a key held past the repeat delay does nothing, an arrow keeps
+// moving), Escape cancels, and Tab or the focus leaving cancels. Arrows are visual: in RTL,
 // ArrowRight still moves right. A step scrolls its destination into view within its scroll
 // containers. Focus returns to the activator after a drop or Escape, unless the app moved it.
 import { center, listen, measure, reveal } from "../dom";
@@ -131,6 +132,11 @@ export function bindKeyboard(
                 }
                 const arrow = ARROWS[key.key];
                 if (!grabs(key.key) && key.key !== "Escape" && !arrow) return;
+                // a grab key still held repeats: never a drop (its keyup is already taken)
+                if (key.repeat && !arrow) {
+                    key.preventDefault();
+                    return;
+                }
                 consume(key, doc);
                 if (key.key === "Escape") session.cancel();
                 else if (!arrow) session.drop();

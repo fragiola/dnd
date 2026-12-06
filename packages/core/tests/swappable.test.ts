@@ -175,6 +175,20 @@ describe("its own place", () => {
 });
 
 describe("the keyboard", () => {
+    it("keeps the drag while the grab key is held", () => {
+        const onSwap = vi.fn<(event: SwapEvent) => void>();
+        const items = row("s", 0, { onSwap }, 3);
+        items[0]?.element.focus();
+        key("Enter");
+        key("Enter", items[0]?.element, { repeat: true });
+        flush();
+        expect(onSwap).not.toHaveBeenCalled();
+        key("ArrowRight");
+        flush();
+        key("Enter");
+        expect(onSwap.mock.calls[0]?.[0].target?.id).toBe("s1");
+    });
+
     it("counts its arrows from the item's own place, and back to it swaps nothing", () => {
         const onSwap = vi.fn<(event: SwapEvent) => void>();
         const items = row("s", 0, { onSwap }, 3);
