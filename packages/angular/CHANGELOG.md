@@ -1,5 +1,12 @@
 # @fragiola/dnd-angular
 
+## 0.1.3
+
+### Patch Changes
+
+- Updated dependencies [[`aff61dd`](https://github.com/fragiola/dnd/commit/aff61dda4888ffee48958bddb966bb1a190d0c24), [`cad3614`](https://github.com/fragiola/dnd/commit/cad3614f0fc26fc7d94b8a282acc4f692dfc51cd), [`4ffc3d3`](https://github.com/fragiola/dnd/commit/4ffc3d3e28b84553ee2e9837b485f44ffe4b18bb)]:
+  - @fragiola/dnd@0.1.3
+
 ## 0.1.2
 
 ### Patch Changes
