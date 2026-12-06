@@ -282,6 +282,29 @@ describe("the drag lifecycle", () => {
         press.release(30, 10);
     });
 
+    it("keeps a source that grows around its centre (a lift) under the pointer", () => {
+        const { element } = draggable(
+            { id: "c" },
+            { x: 50, y: 50, width: 200, height: 80 },
+        );
+        const press = pointer(element, 100, 90);
+        // the app's `scale: 1.1` on the dragged element: its box grows by 20 × 8 around its centre
+        element.box = { x: 40, y: 46, width: 220, height: 88 };
+        press.move(150, 120);
+        expect(element.style.translate).toBe("50px 30px");
+        // and after a scroll of 300px: the box is 300px higher, the pointer where it was
+        element.box.y -= 300;
+        document.dispatchEvent(new Event("scroll"));
+        flush();
+        expect(element.style.translate).toBe("50px 330px");
+        // the lift's transition ends between two measures: the box is its own size again
+        element.box = { x: 50, y: -250, width: 200, height: 80 };
+        window.dispatchEvent(new Event("resize"));
+        flush();
+        expect(element.style.translate).toBe("50px 330px");
+        press.release(150, 120);
+    });
+
     it("uses the draggable's collision strategy", () => {
         const onDrop = vi.fn();
         droppable({ id: "near", onDrop }, LEFT);

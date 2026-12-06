@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { openExample } from "../helpers";
-import { drag, named } from "./helpers";
+import { center, drag, named } from "./helpers";
 
 test("the lift, the columns' states, and a cancelled drag gliding home", async ({
     page,
@@ -44,6 +44,49 @@ test("the lift, the columns' states, and a cancelled drag gliding home", async (
     await expect(review).toHaveAttribute("data-dnd-over", "");
     await page.mouse.up();
     await expect(review.getByLabel("Fix the login redirect")).toBeVisible();
+});
+
+test("the lifted card stays under the pointer, also once measured again", async ({
+    page,
+}) => {
+    await openExample(page, "styling-showcase");
+    const card = named(page, "Fix the login redirect");
+    const from = await center(card);
+    const to = await center(named(page, "In review"));
+    await drag(page, card, named(page, "In review"), {
+        at: from,
+        release: false,
+    });
+    await expect(card).toHaveAttribute("data-dnd-dragging", "");
+    const translate = () =>
+        card.evaluate((element) =>
+            element.style.translate.split(" ").map(Number.parseFloat),
+        );
+    const settled = async () => {
+        await expect
+            .poll(async () => (await translate())[0])
+            .toBeCloseTo(to.x - from.x, 0);
+        expect((await translate())[1]).toBeCloseTo(to.y - from.y, 0);
+    };
+    await settled();
+    // the lift (scale, rotate) has grown the card's box around its centre: a resize (or a scroll)
+    // measures it again, and the card must not move off the pointer
+    await page.waitForFunction(() =>
+        document
+            .getAnimations()
+            .every((animation) => animation.playState !== "running"),
+    );
+    await page.evaluate(
+        () =>
+            new Promise<void>((done) => {
+                window.dispatchEvent(new Event("resize"));
+                requestAnimationFrame(() =>
+                    requestAnimationFrame(() => done()),
+                );
+            }),
+    );
+    await settled();
+    await page.mouse.up();
 });
 
 test("a frozen card is disabled", async ({ page }) => {
